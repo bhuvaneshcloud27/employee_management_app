@@ -1,0 +1,324 @@
+{
+  "info": {
+    "name": "HR Employees API (Spring Boot)",
+    "description": "Postman collection for testing /api/v1/employees endpoints, filtering, ProblemDetail errors, and optimistic locking.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "employeeId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "employeeVersion",
+      "value": "0",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Directory - List Employees (Filtered & Paged)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Returns PagedResponse shape', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('content');",
+              "  pm.expect(body).to.have.property('page');",
+              "  pm.expect(body).to.have.property('size');",
+              "  pm.expect(body).to.have.property('totalElements');",
+              "  pm.expect(body).to.have.property('totalPages');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employees?page=0&size=20&sortBy=lastName&direction=ASC",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "employees"],
+          "query": [
+            { "key": "search", "value": "", "disabled": true },
+            { "key": "department", "value": "Engineering", "disabled": true },
+            { "key": "status", "value": "ACTIVE", "disabled": true },
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "20" },
+            { "key": "sortBy", "value": "lastName" },
+            { "key": "direction", "value": "ASC" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Create Employee (201 + Save ID & Version)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 201 Created', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('Location header present', function () {",
+              "  pm.expect(pm.response.headers.get('Location')).to.be.a('string');",
+              "});",
+              "const body = pm.response.json();",
+              "if (body.id !== undefined) {",
+              "  pm.collectionVariables.set('employeeId', String(body.id));",
+              "}",
+              "if (body.version !== undefined) {",
+              "  pm.collectionVariables.set('employeeVersion', String(body.version));",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Maya\",\n  \"lastName\": \"Lin\",\n  \"email\": \"maya.lin+{{$timestamp}}@company.com\",\n  \"role\": \"Senior Engineer\",\n  \"department\": \"Engineering\",\n  \"status\": \"ACTIVE\",\n  \"startDate\": \"2024-03-11\",\n  \"managerId\": null\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employees",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "employees"]
+        }
+      }
+    },
+    {
+      "name": "Get Employee By ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const body = pm.response.json();",
+              "if (body.version !== undefined) {",
+              "  pm.collectionVariables.set('employeeVersion', String(body.version));",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "employees", "{{employeeId}}"]
+        }
+      }
+    },
+    {
+      "name": "Update Employee (Full PUT + Version)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const body = pm.response.json();",
+              "if (body.version !== undefined) {",
+              "  pm.collectionVariables.set('employeeVersion', String(body.version));",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Maya\",\n  \"lastName\": \"Lin\",\n  \"email\": \"maya.lin@company.com\",\n  \"role\": \"Staff Engineer\",\n  \"department\": \"Engineering\",\n  \"status\": \"ACTIVE\",\n  \"startDate\": \"2024-03-11\",\n  \"managerId\": null,\n  \"version\": {{employeeVersion}}\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "employees", "{{employeeId}}"]
+        }
+      }
+    },
+    {
+      "name": "Update Employee Status (PATCH)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const body = pm.response.json();",
+              "if (body.version !== undefined) {",
+              "  pm.collectionVariables.set('employeeVersion', String(body.version));",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"ON_LEAVE\",\n  \"version\": {{employeeVersion}}\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "employees", "{{employeeId}}", "status"]
+        }
+      }
+    },
+    {
+      "name": "Soft Delete / Terminate Employee",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 204 No Content', function () {",
+              "  pm.response.to.have.status(204);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "employees", "{{employeeId}}"]
+        }
+      }
+    },
+    {
+      "name": "Negative - Get Missing Employee (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 404 ProblemDetail', function () {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().title).to.eql('Employee Not Found');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employees/999999",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "employees", "999999"]
+        }
+      }
+    },
+    {
+      "name": "Negative - Create Invalid Payload (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 400 with violations', function () {",
+              "  pm.response.to.have.status(400);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('violations');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"\",\n  \"lastName\": \"Lin\",\n  \"email\": \"not-an-email\",\n  \"role\": \"\",\n  \"department\": \"Engineering\",\n  \"status\": \"ACTIVE\",\n  \"startDate\": \"2024-03-11\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employees",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "employees"]
+        }
+      }
+    },
+    {
+      "name": "Negative - Stale Version Conflict (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 409 Conflict', function () {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().title).to.eql('Concurrent Modification Conflict');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Maya\",\n  \"lastName\": \"Lin\",\n  \"email\": \"maya.lin@company.com\",\n  \"role\": \"Principal Engineer\",\n  \"department\": \"Engineering\",\n  \"status\": \"ACTIVE\",\n  \"startDate\": \"2024-03-11\",\n  \"managerId\": null,\n  \"version\": -1\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "employees", "{{employeeId}}"]
+        }
+      }
+    }
+  ]
+}
